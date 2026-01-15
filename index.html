@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PM/Founder Scoring</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <header class="topbar">
+        <div>
+          <h1>CSV Profile Grader</h1>
+          <p>
+            Upload a CSV and score candidates based on your criteria. Required
+            columns: name, company, university, job title. Optional columns:
+            location, degree, previous titles, career summary, linkedin url.
+          </p>
+        </div>
+        <div class="topbar-pill">Talent scouting</div>
+      </header>
+
+      <section class="stats-bar">
+        <div class="stat-card">
+          <span class="stat-label">Total</span>
+          <span id="statTotal" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Avg score</span>
+          <span id="statAverage" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Top score</span>
+          <span id="statTop" class="stat-value">0</span>
+        </div>
+        <div class="stat-card highlight">
+          <span class="stat-label">Reach out</span>
+          <span id="statReachOut" class="stat-value">0</span>
+        </div>
+      </section>
+
+      <div class="layout">
+        <aside class="sidebar">
+          <section class="card">
+            <div class="card-header">
+              <h2>Upload & filters</h2>
+              <p class="muted">Start by adding your CSV and set score filters.</p>
+            </div>
+            <div class="stack">
+              <div class="field">
+                <label for="csvFile">CSV file</label>
+                <label class="upload-box" for="csvFile">
+                  <div class="upload-title">Upload a CSV to see scored results.</div>
+                  <div id="csvFileName" class="upload-subtitle">
+                    Click to choose a file
+                  </div>
+                  <input id="csvFile" type="file" accept=".csv" />
+                </label>
+              </div>
+              <div class="field">
+                <label for="minScore">Min score</label>
+                <input id="minScore" type="number" value="0" min="0" max="100" />
+              </div>
+              <div class="field">
+                <label for="topN">Top N</label>
+                <input id="topN" type="number" value="1000" min="1" />
+              </div>
+              <button id="downloadBtn" type="button" disabled>
+                Download scored CSV
+              </button>
+            </div>
+          </section>
+
+          <section id="mappingSection" class="card hidden">
+            <div class="card-header">
+              <h2>Column mapping</h2>
+              <p class="muted">
+                Confirm which CSV columns map to each field. Mappings affect
+                scoring.
+              </p>
+            </div>
+            <div class="grid">
+              <div class="field">
+                <label for="mapName">Name</label>
+                <select id="mapName"></select>
+              </div>
+              <div class="field">
+                <label for="mapCompany">Company</label>
+                <select id="mapCompany"></select>
+              </div>
+              <div class="field">
+                <label for="mapUniversity">University</label>
+                <select id="mapUniversity"></select>
+              </div>
+              <div class="field">
+                <label for="mapTitle">Job title</label>
+                <select id="mapTitle"></select>
+              </div>
+              <div class="field">
+                <label for="mapLocation">Location</label>
+                <select id="mapLocation"></select>
+              </div>
+              <div class="field">
+                <label for="mapEmail">Email</label>
+                <select id="mapEmail"></select>
+              </div>
+              <div class="field">
+                <label for="mapDegree">Degree / major</label>
+                <select id="mapDegree"></select>
+              </div>
+              <div class="field">
+                <label for="mapPreviousTitles">Previous titles</label>
+                <select id="mapPreviousTitles"></select>
+              </div>
+              <div class="field">
+                <label for="mapLinkedIn">LinkedIn URL</label>
+                <select id="mapLinkedIn"></select>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2>Weights</h2>
+              <p class="muted">Tune what matters most to your search.</p>
+            </div>
+            <div class="grid tight">
+              <div class="field">
+                <label for="wPm">PM experience</label>
+                <input id="wPm" type="number" value="25" min="0" max="100" />
+              </div>
+              <div class="field">
+                <label for="wTopUni">Top university</label>
+                <input id="wTopUni" type="number" value="20" min="0" max="100" />
+              </div>
+              <div class="field">
+                <label for="wTechDeg">Technical degree</label>
+                <input id="wTechDeg" type="number" value="15" min="0" max="100" />
+              </div>
+              <div class="field">
+                <label for="wFounder">Founder/builder</label>
+                <input id="wFounder" type="number" value="20" min="0" max="100" />
+              </div>
+              <div class="field">
+                <label for="wLocation">SF/NYC</label>
+                <input id="wLocation" type="number" value="20" min="0" max="100" />
+              </div>
+              <div class="field">
+                <label for="wIdeal">Ideal path bonus</label>
+                <input id="wIdeal" type="number" value="10" min="0" max="100" />
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2>Keyword lists</h2>
+              <p class="muted">Select terms from drop-downs or add new ones.</p>
+            </div>
+            <div class="grid">
+              <div class="field">
+                <label for="pmKeywordSelect">PM keywords</label>
+                <div class="term-picker">
+                  <details id="pmKeywordDropdown" class="term-dropdown">
+                    <summary>
+                      <span id="pmKeywordSummary" class="term-placeholder">
+                        Choose terms
+                      </span>
+                      <div id="pmKeywordChips" class="selected-chips"></div>
+                    </summary>
+                    <div id="pmKeywordList" class="term-list"></div>
+                    <div class="term-actions">
+                      <input
+                        id="pmKeywordAdd"
+                        type="text"
+                        placeholder="Add term"
+                      />
+                      <button id="pmKeywordAddBtn" type="button">Add</button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="field">
+                <label for="founderKeywordSelect">Founder/builder keywords</label>
+                <div class="term-picker">
+                  <details id="founderKeywordDropdown" class="term-dropdown">
+                    <summary>
+                      <span id="founderKeywordSummary" class="term-placeholder">
+                        Choose terms
+                      </span>
+                      <div
+                        id="founderKeywordChips"
+                        class="selected-chips"
+                      ></div>
+                    </summary>
+                    <div id="founderKeywordList" class="term-list"></div>
+                    <div class="term-actions">
+                      <input
+                        id="founderKeywordAdd"
+                        type="text"
+                        placeholder="Add term"
+                      />
+                      <button id="founderKeywordAddBtn" type="button">Add</button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="field">
+                <label for="sweKeywordSelect">SWE keywords</label>
+                <div class="term-picker">
+                  <details id="sweKeywordDropdown" class="term-dropdown">
+                    <summary>
+                      <span id="sweKeywordSummary" class="term-placeholder">
+                        Choose terms
+                      </span>
+                      <div id="sweKeywordChips" class="selected-chips"></div>
+                    </summary>
+                    <div id="sweKeywordList" class="term-list"></div>
+                    <div class="term-actions">
+                      <input
+                        id="sweKeywordAdd"
+                        type="text"
+                        placeholder="Add term"
+                      />
+                      <button id="sweKeywordAddBtn" type="button">Add</button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="field">
+                <label for="techDegreeKeywordSelect">
+                  Technical degree keywords
+                </label>
+                <div class="term-picker">
+                  <details id="techDegreeKeywordDropdown" class="term-dropdown">
+                    <summary>
+                      <span
+                        id="techDegreeKeywordSummary"
+                        class="term-placeholder"
+                      >
+                        Choose terms
+                      </span>
+                      <div
+                        id="techDegreeKeywordChips"
+                        class="selected-chips"
+                      ></div>
+                    </summary>
+                    <div id="techDegreeKeywordList" class="term-list"></div>
+                    <div class="term-actions">
+                      <input
+                        id="techDegreeKeywordAdd"
+                        type="text"
+                        placeholder="Add term"
+                      />
+                      <button id="techDegreeKeywordAddBtn" type="button">
+                        Add
+                      </button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="field">
+                <label for="topUniversitySelect">Top universities</label>
+                <div class="term-picker">
+                  <details id="topUniversityDropdown" class="term-dropdown">
+                    <summary>
+                      <span
+                        id="topUniversitySummary"
+                        class="term-placeholder"
+                      >
+                        Choose terms
+                      </span>
+                      <div
+                        id="topUniversityChips"
+                        class="selected-chips"
+                      ></div>
+                    </summary>
+                    <div id="topUniversityList" class="term-list"></div>
+                    <div class="term-actions">
+                      <input
+                        id="topUniversityAdd"
+                        type="text"
+                        placeholder="Add term"
+                      />
+                      <button id="topUniversityAddBtn" type="button">Add</button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="field">
+                <label for="locationKeywordSelect">
+                  SF/NYC location keywords
+                </label>
+                <div class="term-picker">
+                  <details id="locationKeywordDropdown" class="term-dropdown">
+                    <summary>
+                      <span
+                        id="locationKeywordSummary"
+                        class="term-placeholder"
+                      >
+                        Choose terms
+                      </span>
+                      <div
+                        id="locationKeywordChips"
+                        class="selected-chips"
+                      ></div>
+                    </summary>
+                    <div id="locationKeywordList" class="term-list"></div>
+                    <div class="term-actions">
+                      <input
+                        id="locationKeywordAdd"
+                        type="text"
+                        placeholder="Add term"
+                      />
+                      <button id="locationKeywordAddBtn" type="button">Add</button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <section class="card content">
+          <div class="table-header">
+            <div>
+              <h2>Results</h2>
+              <p class="muted">Sort by score and mark who to reach out to.</p>
+            </div>
+            <span id="resultCount">0 candidates</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reach out</th>
+                  <th>Score</th>
+                <th class="col-name">Name</th>
+                  <th>Company</th>
+                  <th>Title</th>
+                  <th>University</th>
+                <th>Location</th>
+                <th>Email</th>
+                  <th>Signals</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
